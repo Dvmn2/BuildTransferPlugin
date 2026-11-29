@@ -16,6 +16,7 @@ public final class Lang {
     public enum Key {
         RELOADED,
         TRANSFER_STARTED,
+        ENTITIES_WILL_MOVE,
         TRANSFER_Y_CUT,
         BUSY,
         SOURCE_WORLD_MISSING,
@@ -46,6 +47,11 @@ public final class Lang {
         put(Key.TRANSFER_STARTED,
                 "<green>Перенос начат: <gold><source></gold> → <gold><target></gold>. Сканирую файлы региона…",
                 "<green>Transfer started: <gold><source></gold> → <gold><target></gold>. Scanning region files…");
+        put(Key.ENTITIES_WILL_MOVE,
+                "<yellow>Сущности (рамки, картины, стойки для брони, дисплеи) будут перемещены в целевой мир "
+                        + "и исчезнут из исходного.",
+                "<yellow>Entities (item frames, paintings, armor stands, displays) will be moved to the target "
+                        + "world and will disappear from the source world.");
         put(Key.TRANSFER_Y_CUT,
                 "<yellow>Диапазон высот ограничен: переносятся Y от <from> до <to> "
                         + "(источник <src_min>..<src_max>, цель <dst_min>..<dst_max>).",
@@ -84,19 +90,21 @@ public final class Lang {
                 "<gray>Scanning region files…");
         put(Key.PROGRESS,
                 "<gray>Чанков: <white><done>/<total></white> (<percent>%), "
-                        + "блоков записано: <white><blocks></white>, сущностей: <white><entities></white>.",
+                        + "блоков записано: <white><blocks></white>, сущностей перенесено: <white><entities></white>.",
                 "<gray>Chunks: <white><done>/<total></white> (<percent>%), "
-                        + "blocks written: <white><blocks></white>, entities: <white><entities></white>.");
+                        + "blocks written: <white><blocks></white>, entities moved: <white><entities></white>.");
         put(Key.FINISHED,
                 "<green>Перенос завершён за <time>. Чанков: <done> (пропущено: <skipped>, с ошибками: <failed>), "
-                        + "блоков: <blocks>, биомов: <biomes>, сущностей: <entities> (не удалось: <entities_failed>).",
+                        + "блоков: <blocks>, биомов: <biomes>, "
+                        + "сущностей перенесено: <entities> (не удалось: <entities_failed>).",
                 "<green>Transfer finished in <time>. Chunks: <done> (skipped: <skipped>, failed: <failed>), "
-                        + "blocks: <blocks>, biomes: <biomes>, entities: <entities> (failed: <entities_failed>).");
+                        + "blocks: <blocks>, biomes: <biomes>, "
+                        + "entities moved: <entities> (failed: <entities_failed>).");
         put(Key.CANCELLED,
                 "<yellow>Перенос остановлен. Обработано чанков: <done>/<total>. "
                         + "Повторный запуск пропустит уже перенесённое.",
                 "<yellow>Transfer stopped. Chunks handled: <done>/<total>. "
-                        + "Starting again skips what is already copied.");
+                        + "Starting again skips what is already transferred.");
         put(Key.CANCEL_REQUESTED,
                 "<yellow>Остановка запрошена.",
                 "<yellow>Stop requested.");

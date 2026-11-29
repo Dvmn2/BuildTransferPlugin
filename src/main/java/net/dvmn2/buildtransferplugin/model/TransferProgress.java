@@ -9,8 +9,8 @@ package net.dvmn2.buildtransferplugin.model;
  * @param failedChunks   chunks that failed with an error
  * @param blocksWritten  blocks written so far
  * @param biomesWritten  biome cells written so far
- * @param entitiesCopied entities spawned so far
- * @param entitiesFailed entities that could not be spawned
+ * @param entitiesMoved  entities teleported so far
+ * @param entitiesFailed entities that could not be teleported
  * @param elapsedMillis  time since the job started, in milliseconds
  */
 public record TransferProgress(
@@ -20,7 +20,7 @@ public record TransferProgress(
         int failedChunks,
         long blocksWritten,
         long biomesWritten,
-        long entitiesCopied,
+        long entitiesMoved,
         long entitiesFailed,
         long elapsedMillis) {
 

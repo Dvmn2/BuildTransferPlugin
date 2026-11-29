@@ -30,7 +30,7 @@ public final class Placeholders {
                 Placeholder.unparsed("failed", String.valueOf(progress.failedChunks())),
                 Placeholder.unparsed("blocks", String.valueOf(progress.blocksWritten())),
                 Placeholder.unparsed("biomes", String.valueOf(progress.biomesWritten())),
-                Placeholder.unparsed("entities", String.valueOf(progress.entitiesCopied())),
+                Placeholder.unparsed("entities", String.valueOf(progress.entitiesMoved())),
                 Placeholder.unparsed("entities_failed", String.valueOf(progress.entitiesFailed())),
                 Placeholder.unparsed("time", formatDuration(progress.elapsedMillis())));
     }

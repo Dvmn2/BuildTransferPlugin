@@ -95,7 +95,9 @@ public final class TransferManager implements TransferJob.Callbacks {
         initiator = starter;
         scanning = true;
         scanCancelled = false;
-        // Flush loaded chunks so that the region files on disk are complete.
+        // Flush loaded chunks so that the region files on disk are complete. This blocks the main
+        // thread, but the scan needs up-to-date region files and World#save() is Bukkit API, so it
+        // cannot run asynchronously.
         source.save();
         Path worldFolder = source.getWorldFolder().toPath();
         NamespacedKey key = source.getKey();
@@ -154,7 +156,7 @@ public final class TransferManager implements TransferJob.Callbacks {
         notifyInitiator(key, Placeholders.progress(progress));
         plugin.getLogger().info("Transfer " + outcome.name().toLowerCase(Locale.ROOT) + ": "
                 + progress.doneChunks() + "/" + progress.totalChunks() + " chunks, "
-                + progress.blocksWritten() + " blocks, " + progress.entitiesCopied() + " entities ("
+                + progress.blocksWritten() + " blocks, " + progress.entitiesMoved() + " entities moved ("
                 + progress.entitiesFailed() + " failed).");
     }
 

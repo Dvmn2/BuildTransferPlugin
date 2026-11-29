@@ -1,9 +1,7 @@
 plugins {
-    java
+    id("java-library")
+    id("xyz.jpenilla.run-paper") version "3.0.2"
 }
-
-group = property("group") as String
-version = property("version") as String
 
 repositories {
     mavenCentral()
@@ -15,17 +13,24 @@ dependencies {
 }
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
-tasks.processResources {
-    inputs.property("version", project.version)
-    filesMatching("plugin.yml") {
-        expand("version" to project.version)
+tasks {
+    withType<JavaCompile>().configureEach {
+        options.encoding = "UTF-8"
+        options.release = 21
     }
-}
 
-tasks.withType<JavaCompile> {
-    options.encoding = "UTF-8"
-    options.release.set(21)
+    runServer {
+        minecraftVersion("1.21.11")
+        jvmArgs("-Xms2G", "-Xmx2G")
+    }
+
+    processResources {
+        val props = mapOf("version" to version)
+        filesMatching("plugin.yml") {
+            expand(props)
+        }
+    }
 }

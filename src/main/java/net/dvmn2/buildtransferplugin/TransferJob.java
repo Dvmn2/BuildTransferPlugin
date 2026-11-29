@@ -9,8 +9,6 @@ import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scoreboard.Scoreboard;
-import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 
@@ -81,7 +79,7 @@ public final class TransferJob {
     private int failedChunks;
     private long blocksWritten;
     private long biomesWritten;
-    private long entitiesCopied;
+    private long entitiesMoved;
     private long entitiesFailed;
 
     /**
@@ -147,7 +145,7 @@ public final class TransferJob {
     public TransferProgress progress() {
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos);
         return new TransferProgress(totalChunks, doneChunks, skippedChunks, failedChunks, blocksWritten,
-                biomesWritten, entitiesCopied, entitiesFailed, elapsedMillis);
+                biomesWritten, entitiesMoved, entitiesFailed, elapsedMillis);
     }
 
     private void tick() {
@@ -188,9 +186,8 @@ public final class TransferJob {
         TransferSettings cfg = settings.get();
         currentChunks = loaded;
         try {
-            Scoreboard scoreboard = cfg.copyEntityScoreboard() ? mainScoreboard() : null;
             current = new ChunkCopier(loaded.source(), loaded.target(), yFrom, yTo, cfg.copyBiomes(),
-                    cfg.copyEntities(), scoreboard, tileMaterials);
+                    cfg.moveEntities(), tileMaterials);
         } catch (RuntimeException ex) {
             // A broken chunk must not stop the whole transfer.
             failCurrent(ex);
@@ -211,17 +208,11 @@ public final class TransferJob {
         ChunkCopyResult result = current.result();
         blocksWritten += result.blocksWritten();
         biomesWritten += result.biomesWritten();
-        entitiesCopied += result.entitiesCopied();
+        entitiesMoved += result.entitiesMoved();
         entitiesFailed += result.entitiesFailed();
         doneChunks++;
         releaseCurrent();
         return true;
-    }
-
-    @Nullable
-    private Scoreboard mainScoreboard() {
-        ScoreboardManager manager = plugin.getServer().getScoreboardManager();
-        return manager == null ? null : manager.getMainScoreboard();
     }
 
     private void failCurrent(RuntimeException ex) {

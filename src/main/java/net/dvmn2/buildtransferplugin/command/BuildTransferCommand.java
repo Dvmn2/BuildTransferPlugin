@@ -76,9 +76,7 @@ public final class BuildTransferCommand {
         UUID starter = sender instanceof Player player ? player.getUniqueId() : null;
         TransferSettings cfg = settings.get();
         return switch (manager.start(starter)) {
-            case STARTED -> succeed(sender, Lang.Key.TRANSFER_STARTED,
-                    Placeholder.unparsed("source", cfg.sourceWorld()),
-                    Placeholder.unparsed("target", cfg.targetWorld()));
+            case STARTED -> started(sender, cfg);
             case BUSY -> fail(sender, Lang.Key.BUSY);
             case SOURCE_WORLD_MISSING -> fail(sender, Lang.Key.SOURCE_WORLD_MISSING,
                     Placeholder.unparsed("world", cfg.sourceWorld()),
@@ -89,6 +87,16 @@ public final class BuildTransferCommand {
             case SAME_WORLD -> fail(sender, Lang.Key.SAME_WORLD);
             case NO_Y_OVERLAP -> fail(sender, Lang.Key.NO_Y_OVERLAP);
         };
+    }
+
+    private int started(CommandSender sender, TransferSettings cfg) {
+        sender.sendMessage(Lang.get(Lang.Key.TRANSFER_STARTED, sender,
+                Placeholder.unparsed("source", cfg.sourceWorld()),
+                Placeholder.unparsed("target", cfg.targetWorld())));
+        if (cfg.moveEntities()) {
+            sender.sendMessage(Lang.get(Lang.Key.ENTITIES_WILL_MOVE, sender));
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     private int status(CommandContext<CommandSourceStack> context) {

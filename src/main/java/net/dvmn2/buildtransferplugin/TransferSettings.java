@@ -2,6 +2,7 @@ package net.dvmn2.buildtransferplugin;
 
 import org.bukkit.configuration.ConfigurationSection;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.logging.Logger;
@@ -16,8 +17,7 @@ import java.util.logging.Logger;
  * @param chunksInFlight          chunk pairs loaded ahead of the copier
  * @param progressIntervalSeconds seconds between progress messages
  * @param copyBiomes              whether biomes are copied
- * @param copyEntities            whether entities are copied
- * @param copyEntityScoreboard    whether copied entities get the tags, team and scores of the originals
+ * @param moveEntities            whether supported entities are teleported to the target world
  */
 public record TransferSettings(
         String language,
@@ -27,14 +27,14 @@ public record TransferSettings(
         int chunksInFlight,
         int progressIntervalSeconds,
         boolean copyBiomes,
-        boolean copyEntities,
-        boolean copyEntityScoreboard) {
+        boolean moveEntities) {
 
     private static final String ROOT = "settings.";
     private static final Set<String> LANGUAGES = Set.of("ru", "en", "auto");
     private static final String DEFAULT_LANGUAGE = "auto";
     private static final String DEFAULT_SOURCE_WORLD = "superflat:flat_dim";
     private static final String DEFAULT_TARGET_WORLD = "temp_flat_world:flat_dim";
+    private static final List<String> REMOVED_KEYS = List.of("copy-entities", "copy-entity-scoreboard");
     private static final int DEFAULT_TICK_BUDGET_MS = 20;
     private static final int MIN_TICK_BUDGET_MS = 1;
     private static final int MAX_TICK_BUDGET_MS = 45;
@@ -53,6 +53,7 @@ public record TransferSettings(
      * @return validated settings
      */
     public static TransferSettings parse(ConfigurationSection config, Logger log) {
+        warnAboutRemovedKeys(config, log);
         return new TransferSettings(
                 parseLanguage(config, log),
                 parseWorld(config, log, "source-world", DEFAULT_SOURCE_WORLD),
@@ -65,8 +66,17 @@ public record TransferSettings(
                         DEFAULT_PROGRESS_INTERVAL_SECONDS, MIN_PROGRESS_INTERVAL_SECONDS,
                         MAX_PROGRESS_INTERVAL_SECONDS),
                 config.getBoolean(ROOT + "copy-biomes", true),
-                config.getBoolean(ROOT + "copy-entities", true),
-                config.getBoolean(ROOT + "copy-entity-scoreboard", true));
+                config.getBoolean(ROOT + "move-entities", true));
+    }
+
+    /** Entities are moved now, so the old copy keys are ignored; say so instead of silently changing behavior. */
+    private static void warnAboutRemovedKeys(ConfigurationSection config, Logger log) {
+        for (String key : REMOVED_KEYS) {
+            if (config.contains(ROOT + key)) {
+                log.warning("Key " + ROOT + key + " is no longer used and is ignored; entities are now moved with"
+                        + " " + ROOT + "move-entities (default true). Remove the old key from config.yml.");
+            }
+        }
     }
 
     private static String parseLanguage(ConfigurationSection config, Logger log) {

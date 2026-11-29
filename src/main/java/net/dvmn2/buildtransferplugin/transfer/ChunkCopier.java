@@ -5,6 +5,7 @@ import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -13,33 +14,28 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Hanging;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.LeashHitch;
-import org.bukkit.scoreboard.Objective;
-import org.bukkit.scoreboard.Score;
-import org.bukkit.scoreboard.Scoreboard;
-import org.bukkit.scoreboard.Team;
-import org.jetbrains.annotations.Nullable;
+import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 
-import java.util.List;
 import java.util.Map;
 
 /**
- * Copies one source chunk into the chunk with the same coordinates in the target world.
+ * Copies the blocks and biomes of one source chunk into the chunk with the same coordinates in
+ * the target world and moves the supported entities there by teleporting them.
  * Work is split into steps so that it can pause when the tick budget runs out.
- * Only the differences are written, so repeating a copy is cheap. Main thread only.
+ * Only block and biome differences are written, so repeating a copy is cheap; entities that were
+ * already moved are no longer in the source chunk. Main thread only.
  */
 public final class ChunkCopier {
-
-    private enum Stage { BLOCKS, BIOMES, ENTITIES, DONE }
 
     private static final int CHUNK_SIZE = 16;
     private static final int LAYER_BLOCKS = CHUNK_SIZE * CHUNK_SIZE;
     private static final int BIOME_CELL = 4;
     private static final int BUDGET_CHECK_INTERVAL = 256;
-    private static final double ENTITY_MATCH_DISTANCE_SQUARED = 1.0E-4;
+
+    private enum Stage { BLOCKS, BIOMES, ENTITIES, DONE }
 
     private final Chunk source;
     private final Chunk target;
@@ -48,16 +44,14 @@ public final class ChunkCopier {
     private final int yFrom;
     private final int yTo;
     private final boolean copyBiomes;
-    private final boolean copyEntities;
-    @Nullable
-    private final Scoreboard scoreboard;
+    private final boolean moveEntities;
     private final Map<Material, Boolean> tileMaterials;
 
     private Stage stage = Stage.BLOCKS;
     private int cursor;
     private long blocksWritten;
     private long biomesWritten;
-    private long entitiesCopied;
+    private long entitiesMoved;
     private long entitiesFailed;
 
     /**
@@ -68,20 +62,17 @@ public final class ChunkCopier {
      * @param yFrom         lowest Y to copy (inclusive)
      * @param yTo           highest Y to copy (exclusive)
      * @param copyBiomes    whether biomes are copied
-     * @param copyEntities  whether entities are copied
-     * @param scoreboard    main scoreboard whose tags, team and scores are copied to entity copies;
-     *                      null to skip them
+     * @param moveEntities  whether supported entities are teleported to the target chunk
      * @param tileMaterials shared cache: does this material have a tile entity
      */
-    public ChunkCopier(Chunk source, Chunk target, int yFrom, int yTo, boolean copyBiomes, boolean copyEntities,
-            @Nullable Scoreboard scoreboard, Map<Material, Boolean> tileMaterials) {
+    public ChunkCopier(Chunk source, Chunk target, int yFrom, int yTo, boolean copyBiomes, boolean moveEntities,
+            Map<Material, Boolean> tileMaterials) {
         this.source = source;
         this.target = target;
         this.yFrom = yFrom;
         this.yTo = yTo;
         this.copyBiomes = copyBiomes;
-        this.copyEntities = copyEntities;
-        this.scoreboard = scoreboard;
+        this.moveEntities = moveEntities;
         this.tileMaterials = tileMaterials;
         this.sourceSnapshot = source.getChunkSnapshot(false, copyBiomes, false);
         this.targetSnapshot = target.getChunkSnapshot(false, copyBiomes, false);
@@ -107,8 +98,8 @@ public final class ChunkCopier {
             stage = Stage.ENTITIES;
         }
         if (stage == Stage.ENTITIES) {
-            if (copyEntities) {
-                writeEntities();
+            if (moveEntities) {
+                teleportEntities();
             }
             stage = Stage.DONE;
         }
@@ -117,7 +108,7 @@ public final class ChunkCopier {
 
     /** Returns the counters collected so far. */
     public ChunkCopyResult result() {
-        return new ChunkCopyResult(blocksWritten, biomesWritten, entitiesCopied, entitiesFailed);
+        return new ChunkCopyResult(blocksWritten, biomesWritten, entitiesMoved, entitiesFailed);
     }
 
     private boolean copyBlocks(long deadlineNanos) {
@@ -182,74 +173,37 @@ public final class ChunkCopier {
         }
     }
 
-    private void writeEntities() {
-        List<Entity> existing = List.of(target.getEntities());
+    /**
+     * Teleports the supported entities to the same position in the target world. The UUID, the
+     * persistent data container, scoreboard tags, team and scores travel with the entity. An entity
+     * that rides or is ridden is not touched: teleporting it would dismount it from, or fail
+     * because of, a mob that stays in the source world.
+     */
+    private void teleportEntities() {
+        World targetWorld = target.getWorld();
+        // getEntities() returns a copy, so moving entities out of the source chunk is safe here.
         for (Entity entity : source.getEntities()) {
-            if (!isCopyable(entity)) {
+            if (!isMovable(entity)) {
+                continue;
+            }
+            if (entity.isInsideVehicle() || !entity.getPassengers().isEmpty()) {
+                entitiesFailed++;
                 continue;
             }
             Location location = entity.getLocation();
-            location.setWorld(target.getWorld());
-            if (hasTwin(existing, entity.getType(), location)) {
-                continue;
-            }
-            Entity copy = entity.copy(location);
-            if (copy.spawnAt(location)) {
-                copyMetadata(entity, copy);
-                entitiesCopied++;
+            location.setWorld(targetWorld);
+            if (entity.teleport(location, TeleportCause.PLUGIN)) {
+                entitiesMoved++;
             } else {
                 entitiesFailed++;
             }
         }
     }
 
-    /**
-     * Copies data that is not stored in the entity itself or may be lost by the copy: the persistent
-     * data container always; scoreboard tags, team and scores when a scoreboard is given. Team and
-     * scores are keyed by UUID in the main scoreboard, and the copy has a new UUID.
-     */
-    private void copyMetadata(Entity from, Entity to) {
-        from.getPersistentDataContainer().copyTo(to.getPersistentDataContainer(), true);
-        if (scoreboard == null) {
-            return;
-        }
-        for (String tag : from.getScoreboardTags()) {
-            to.addScoreboardTag(tag);
-        }
-        String fromId = from.getUniqueId().toString();
-        String toId = to.getUniqueId().toString();
-        if (fromId.equals(toId)) {
-            return;
-        }
-        Team team = scoreboard.getEntryTeam(fromId);
-        if (team != null) {
-            team.addEntry(toId);
-        }
-        for (Objective objective : scoreboard.getObjectives()) {
-            if (!objective.isModifiable()) {
-                continue;
-            }
-            Score score = objective.getScore(fromId);
-            if (score.isScoreSet()) {
-                objective.getScore(toId).setScore(score.getScore());
-            }
-        }
-    }
-
-    private static boolean isCopyable(Entity entity) {
+    private static boolean isMovable(Entity entity) {
         return entity instanceof ArmorStand
                 || entity instanceof Display
                 || entity instanceof Interaction
                 || (entity instanceof Hanging && !(entity instanceof LeashHitch));
-    }
-
-    private static boolean hasTwin(List<Entity> existing, EntityType type, Location location) {
-        for (Entity candidate : existing) {
-            if (candidate.getType() == type
-                    && candidate.getLocation().distanceSquared(location) < ENTITY_MATCH_DISTANCE_SQUARED) {
-                return true;
-            }
-        }
-        return false;
     }
 }
