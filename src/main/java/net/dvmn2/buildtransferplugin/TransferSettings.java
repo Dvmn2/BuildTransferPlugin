@@ -17,6 +17,7 @@ import java.util.logging.Logger;
  * @param progressIntervalSeconds seconds between progress messages
  * @param copyBiomes              whether biomes are copied
  * @param copyEntities            whether entities are copied
+ * @param copyEntityScoreboard    whether copied entities get the tags, team and scores of the originals
  */
 public record TransferSettings(
         String language,
@@ -26,7 +27,8 @@ public record TransferSettings(
         int chunksInFlight,
         int progressIntervalSeconds,
         boolean copyBiomes,
-        boolean copyEntities) {
+        boolean copyEntities,
+        boolean copyEntityScoreboard) {
 
     private static final String ROOT = "settings.";
     private static final Set<String> LANGUAGES = Set.of("ru", "en", "auto");
@@ -63,7 +65,8 @@ public record TransferSettings(
                         DEFAULT_PROGRESS_INTERVAL_SECONDS, MIN_PROGRESS_INTERVAL_SECONDS,
                         MAX_PROGRESS_INTERVAL_SECONDS),
                 config.getBoolean(ROOT + "copy-biomes", true),
-                config.getBoolean(ROOT + "copy-entities", true));
+                config.getBoolean(ROOT + "copy-entities", true),
+                config.getBoolean(ROOT + "copy-entity-scoreboard", true));
     }
 
     private static String parseLanguage(ConfigurationSection config, Logger log) {

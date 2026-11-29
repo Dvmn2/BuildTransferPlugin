@@ -9,6 +9,8 @@ import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 
@@ -186,8 +188,9 @@ public final class TransferJob {
         TransferSettings cfg = settings.get();
         currentChunks = loaded;
         try {
+            Scoreboard scoreboard = cfg.copyEntityScoreboard() ? mainScoreboard() : null;
             current = new ChunkCopier(loaded.source(), loaded.target(), yFrom, yTo, cfg.copyBiomes(),
-                    cfg.copyEntities(), tileMaterials);
+                    cfg.copyEntities(), scoreboard, tileMaterials);
         } catch (RuntimeException ex) {
             // A broken chunk must not stop the whole transfer.
             failCurrent(ex);
@@ -213,6 +216,12 @@ public final class TransferJob {
         doneChunks++;
         releaseCurrent();
         return true;
+    }
+
+    @Nullable
+    private Scoreboard mainScoreboard() {
+        ScoreboardManager manager = plugin.getServer().getScoreboardManager();
+        return manager == null ? null : manager.getMainScoreboard();
     }
 
     private void failCurrent(RuntimeException ex) {

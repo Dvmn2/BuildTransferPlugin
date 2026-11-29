@@ -17,6 +17,11 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Hanging;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.LeashHitch;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Score;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -44,6 +49,8 @@ public final class ChunkCopier {
     private final int yTo;
     private final boolean copyBiomes;
     private final boolean copyEntities;
+    @Nullable
+    private final Scoreboard scoreboard;
     private final Map<Material, Boolean> tileMaterials;
 
     private Stage stage = Stage.BLOCKS;
@@ -62,16 +69,19 @@ public final class ChunkCopier {
      * @param yTo           highest Y to copy (exclusive)
      * @param copyBiomes    whether biomes are copied
      * @param copyEntities  whether entities are copied
+     * @param scoreboard    main scoreboard whose tags, team and scores are copied to entity copies;
+     *                      null to skip them
      * @param tileMaterials shared cache: does this material have a tile entity
      */
     public ChunkCopier(Chunk source, Chunk target, int yFrom, int yTo, boolean copyBiomes, boolean copyEntities,
-            Map<Material, Boolean> tileMaterials) {
+            @Nullable Scoreboard scoreboard, Map<Material, Boolean> tileMaterials) {
         this.source = source;
         this.target = target;
         this.yFrom = yFrom;
         this.yTo = yTo;
         this.copyBiomes = copyBiomes;
         this.copyEntities = copyEntities;
+        this.scoreboard = scoreboard;
         this.tileMaterials = tileMaterials;
         this.sourceSnapshot = source.getChunkSnapshot(false, copyBiomes, false);
         this.targetSnapshot = target.getChunkSnapshot(false, copyBiomes, false);
@@ -185,9 +195,43 @@ public final class ChunkCopier {
             }
             Entity copy = entity.copy(location);
             if (copy.spawnAt(location)) {
+                copyMetadata(entity, copy);
                 entitiesCopied++;
             } else {
                 entitiesFailed++;
+            }
+        }
+    }
+
+    /**
+     * Copies data that is not stored in the entity itself or may be lost by the copy: the persistent
+     * data container always; scoreboard tags, team and scores when a scoreboard is given. Team and
+     * scores are keyed by UUID in the main scoreboard, and the copy has a new UUID.
+     */
+    private void copyMetadata(Entity from, Entity to) {
+        from.getPersistentDataContainer().copyTo(to.getPersistentDataContainer(), true);
+        if (scoreboard == null) {
+            return;
+        }
+        for (String tag : from.getScoreboardTags()) {
+            to.addScoreboardTag(tag);
+        }
+        String fromId = from.getUniqueId().toString();
+        String toId = to.getUniqueId().toString();
+        if (fromId.equals(toId)) {
+            return;
+        }
+        Team team = scoreboard.getEntryTeam(fromId);
+        if (team != null) {
+            team.addEntry(toId);
+        }
+        for (Objective objective : scoreboard.getObjectives()) {
+            if (!objective.isModifiable()) {
+                continue;
+            }
+            Score score = objective.getScore(fromId);
+            if (score.isScoreSet()) {
+                objective.getScore(toId).setScore(score.getScore());
             }
         }
     }

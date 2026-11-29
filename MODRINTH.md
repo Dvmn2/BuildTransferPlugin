@@ -6,6 +6,7 @@ same coordinates; every chunk is copied to the same X/Z and the same absolute Y.
 ## Features
 
 - Copies block states, chests, signs, banners, spawners, command blocks, heads and other tile-entity data.
+- Keeps entity PDC, scoreboard tags, teams and scores.
 - Copies biomes and armor stands, item frames, paintings, display and interaction entities.
 - Never touches players or mobs. The source world is never modified.
 - Writes only what differs, so you can cancel at any time and run again to continue.
@@ -46,7 +47,8 @@ The root command needs `buildtransfer.use`. `buildtransfer.admin` includes every
 | `settings.chunks-in-flight` | `4` | Chunk pairs loaded ahead, 1..16 |
 | `settings.progress-interval-seconds` | `5` | Progress message interval, 1..60 |
 | `settings.copy-biomes` | `true` | Copy biomes |
-| `settings.copy-entities` | `true` | Copy supported entities |
+| `settings.copy-entities` | `true` | Copy supported entities (PDC is always copied) |
+| `settings.copy-entity-scoreboard` | `true` | Copy tags, team and scores of entities from the main scoreboard |
 
 ## Data
 

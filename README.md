@@ -18,6 +18,8 @@ when both worlds are flat with the ground at the same coordinates.
 4. Copied: block states, tile-entity data (chests, signs, banners, spawners, command blocks, heads,
    lecterns and so on), biomes and entities of these types: armor stands, item frames, glow item
    frames, paintings, display entities, interaction entities.
+   Copied entities also get the persistent data container of the original (always) and, with
+   `copy-entity-scoreboard`, its scoreboard tags, team and scores from the main scoreboard.
 5. Not copied: players, mobs (villagers included), dropped items, projectiles, boats, minecarts,
    leash knots. The source world is never modified.
 
@@ -48,6 +50,7 @@ See the commented [config.yml](src/main/resources/config.yml). Keys under `setti
 | `progress-interval-seconds` | `5` | `1..60` |
 | `copy-biomes` | `true` | `true`, `false` |
 | `copy-entities` | `true` | `true`, `false` |
+| `copy-entity-scoreboard` | `true` | `true`, `false` |
 
 ## 4. Architecture
 
@@ -72,6 +75,8 @@ plugin chunk tickets, which are released when the chunk is done, on cancel and o
 
 ## 5. Known limits
 
+- Entities that already exist in the target (same type and position) are skipped on a repeated run; their metadata is not updated.
+- Scoreboards created by other plugins and not saved with the world are not read.
 - Blocks with a tile entity are rewritten on every run (their data is not compared).
 - Biome changes are saved to the world but already loaded clients may need to rejoin to see them.
 - Only chunks saved on disk are copied. Chunks that exist only in memory are flushed first by `World#save()`.

@@ -37,3 +37,9 @@ settings:
   # Copy armor stands, item frames, paintings, display entities and
   # interaction entities. Players and mobs are never copied. Default: true
   copy-entities: true
+
+  # Give copied entities the scoreboard tags, team and scores of the originals.
+  # Team and scores are read from the main scoreboard only (the one saved with the world).
+  # The persistent data container (PDC) of entities is always copied.
+  # Requires copy-entities. Default: true
+  copy-entity-scoreboard: true
