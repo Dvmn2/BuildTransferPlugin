@@ -1,0 +1,34 @@
+# BuildTransferPlugin configuration.
+# Apply changes with /buildtransfer reload.
+
+settings:
+  # Message language: "ru", "en" or "auto".
+  # "auto" uses the player's client locale; the console always gets English.
+  # Default: auto
+  language: auto
+
+  # World to copy builds FROM. Must be loaded. Default: world_low
+  source-world: world_low
+
+  # World to copy builds INTO. Must be loaded. Default: world_high
+  target-world: world_high
+
+  # Maximum main-thread time spent copying per server tick, in milliseconds.
+  # A tick lasts 50 ms. Lower it if the server lags during a transfer.
+  # Range: 1..45. Default: 20
+  tick-budget-ms: 20
+
+  # How many chunk pairs are loaded ahead of the copier.
+  # Range: 1..16. Default: 4
+  chunks-in-flight: 4
+
+  # Interval between progress messages, in seconds.
+  # Range: 1..60. Default: 5
+  progress-interval-seconds: 5
+
+  # Copy biomes together with blocks. Default: true
+  copy-biomes: true
+
+  # Copy armor stands, item frames, paintings, display entities and
+  # interaction entities. Players and mobs are never copied. Default: true
+  copy-entities: true

@@ -1,8 +1,33 @@
 name: BuildTransferPlugin
 version: '${version}'
-
 main: net.dvmn2.buildtransferplugin.BuildTransferPlugin
-api-version: '1.21.11'
+api-version: '1.21'
 load: POSTWORLD
+authors: [DVMN2]
+description: Copies builds from a low world into a tall world.
 
-authors: [ DVMN2 ]
+permissions:
+  buildtransfer.use:
+    description: Use the /buildtransfer command.
+    default: op
+  buildtransfer.start:
+    description: Start a transfer.
+    default: op
+  buildtransfer.status:
+    description: Show transfer progress.
+    default: op
+  buildtransfer.cancel:
+    description: Cancel a running transfer.
+    default: op
+  buildtransfer.reload:
+    description: Reload config.yml.
+    default: op
+  buildtransfer.admin:
+    description: All BuildTransferPlugin permissions.
+    default: op
+    children:
+      buildtransfer.use: true
+      buildtransfer.start: true
+      buildtransfer.status: true
+      buildtransfer.cancel: true
+      buildtransfer.reload: true
