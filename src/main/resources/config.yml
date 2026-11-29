@@ -7,11 +7,16 @@ settings:
   # Default: auto
   language: auto
 
-  # World to copy builds FROM. Must be loaded. Default: world_low
-  source-world: world_low
+  # World to copy builds FROM. Must be loaded by the server.
+  # Either a namespaced key ("superflat:flat_dim", used for data-pack dimensions)
+  # or a plain world name ("world_low"). A value with a colon is treated as a key.
+  # If the world is not found, the command lists the loaded worlds.
+  # Default: superflat:flat_dim
+  source-world: "superflat:flat_dim"
 
-  # World to copy builds INTO. Must be loaded. Default: world_high
-  target-world: world_high
+  # World to copy builds INTO. Same format as source-world.
+  # Default: temp_flat_world:flat_dim
+  target-world: "temp_flat_world:flat_dim"
 
   # Maximum main-thread time spent copying per server tick, in milliseconds.
   # A tick lasts 50 ms. Lower it if the server lags during a transfer.

@@ -55,11 +55,15 @@ public final class Lang {
                 "<red>Перенос уже выполняется.",
                 "<red>A transfer is already running.");
         put(Key.SOURCE_WORLD_MISSING,
-                "<red>Исходный мир <white><world></white> не найден или не загружен.",
-                "<red>Source world <white><world></white> is not found or not loaded.");
+                "<red>Исходный мир <white><world></white> не найден или не загружен. "
+                        + "Загруженные миры: <gray><loaded></gray>.",
+                "<red>Source world <white><world></white> is not found or not loaded. "
+                        + "Loaded worlds: <gray><loaded></gray>.");
         put(Key.TARGET_WORLD_MISSING,
-                "<red>Целевой мир <white><world></white> не найден или не загружен.",
-                "<red>Target world <white><world></white> is not found or not loaded.");
+                "<red>Целевой мир <white><world></white> не найден или не загружен. "
+                        + "Загруженные миры: <gray><loaded></gray>.",
+                "<red>Target world <white><world></white> is not found or not loaded. "
+                        + "Loaded worlds: <gray><loaded></gray>.");
         put(Key.SAME_WORLD,
                 "<red>Исходный и целевой миры совпадают. Проверьте config.yml.",
                 "<red>Source and target worlds are the same. Check config.yml.");

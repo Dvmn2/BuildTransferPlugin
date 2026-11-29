@@ -19,6 +19,7 @@ import org.bukkit.entity.Player;
 
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * The /buildtransfer command.
@@ -80,9 +81,11 @@ public final class BuildTransferCommand {
                     Placeholder.unparsed("target", cfg.targetWorld()));
             case BUSY -> fail(sender, Lang.Key.BUSY);
             case SOURCE_WORLD_MISSING -> fail(sender, Lang.Key.SOURCE_WORLD_MISSING,
-                    Placeholder.unparsed("world", cfg.sourceWorld()));
+                    Placeholder.unparsed("world", cfg.sourceWorld()),
+                    Placeholder.unparsed("loaded", loadedWorlds()));
             case TARGET_WORLD_MISSING -> fail(sender, Lang.Key.TARGET_WORLD_MISSING,
-                    Placeholder.unparsed("world", cfg.targetWorld()));
+                    Placeholder.unparsed("world", cfg.targetWorld()),
+                    Placeholder.unparsed("loaded", loadedWorlds()));
             case SAME_WORLD -> fail(sender, Lang.Key.SAME_WORLD);
             case NO_Y_OVERLAP -> fail(sender, Lang.Key.NO_Y_OVERLAP);
         };
@@ -111,6 +114,13 @@ public final class BuildTransferCommand {
     private int reload(CommandContext<CommandSourceStack> context) {
         plugin.reloadAll();
         return succeed(context.getSource().getSender(), Lang.Key.RELOADED);
+    }
+
+    /** Lists loaded worlds as "name [key]" so that the right config value can be copied. */
+    private String loadedWorlds() {
+        return plugin.getServer().getWorlds().stream()
+                .map(world -> world.getName() + " [" + world.getKey().asString() + "]")
+                .collect(Collectors.joining(", "));
     }
 
     private static int succeed(CommandSender sender, Lang.Key key, TagResolver... resolvers) {

@@ -38,13 +38,15 @@ public final class RegionScanner {
     /**
      * Scans the region files of a world folder.
      *
-     * @param worldFolder folder of the world on disk
-     * @param log         logger for skipped or unreadable files
+     * @param worldFolder   folder of the world on disk
+     * @param dimensionPath data-pack dimension folder relative to the world folder, such as
+     *                      {@code dimensions/superflat/flat_dim}; tried before the plain layouts
+     * @param log           logger for skipped or unreadable files
      * @return existing chunks sorted by X, then Z; empty if the world has no region directory
      * @throws IOException if the region directory cannot be listed
      */
-    public static List<ChunkPos> scan(Path worldFolder, Logger log) throws IOException {
-        Path regionDirectory = locateRegionDirectory(worldFolder);
+    public static List<ChunkPos> scan(Path worldFolder, String dimensionPath, Logger log) throws IOException {
+        Path regionDirectory = locateRegionDirectory(worldFolder, dimensionPath);
         if (regionDirectory == null) {
             log.warning("No region directory found in " + worldFolder + ".");
             return List.of();
@@ -59,7 +61,11 @@ public final class RegionScanner {
         return chunks;
     }
 
-    private static Path locateRegionDirectory(Path worldFolder) {
+    private static Path locateRegionDirectory(Path worldFolder, String dimensionPath) {
+        Path dimensionRegions = worldFolder.resolve(dimensionPath).resolve("region");
+        if (Files.isDirectory(dimensionRegions)) {
+            return dimensionRegions;
+        }
         for (String candidate : REGION_DIRECTORIES) {
             Path directory = worldFolder.resolve(candidate);
             if (Files.isDirectory(directory)) {

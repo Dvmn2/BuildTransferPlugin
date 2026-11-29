@@ -41,8 +41,8 @@ See the commented [config.yml](src/main/resources/config.yml). Keys under `setti
 | Key | Default | Range |
 |---|---|---|
 | `language` | `auto` | `ru`, `en`, `auto` |
-| `source-world` | `world_low` | world name |
-| `target-world` | `world_high` | world name |
+| `source-world` | `superflat:flat_dim` | namespaced key or world name |
+| `target-world` | `temp_flat_world:flat_dim` | namespaced key or world name |
 | `tick-budget-ms` | `20` | `1..45` |
 | `chunks-in-flight` | `4` | `1..16` |
 | `progress-interval-seconds` | `5` | `1..60` |
@@ -75,8 +75,10 @@ plugin chunk tickets, which are released when the chunk is done, on cancel and o
 - Blocks with a tile entity are rewritten on every run (their data is not compared).
 - Biome changes are saved to the world but already loaded clients may need to rejoin to see them.
 - Only chunks saved on disk are copied. Chunks that exist only in memory are flushed first by `World#save()`.
-- If a world folder has no `region` directory (`region`, `DIM-1/region` and `DIM1/region` are tried),
-  the scan finds nothing and a warning is logged.
+- Region files are looked up in `dimensions/<namespace>/<path>/region` first (data-pack dimensions),
+  then in `region`, `DIM-1/region` and `DIM1/region` of the world folder. If none exists, the scan
+  finds nothing and a warning is logged.
+- A `source-world` or `target-world` value with a colon is a namespaced key; otherwise it is a world name.
 
 ## 6. Public API and protocol
 

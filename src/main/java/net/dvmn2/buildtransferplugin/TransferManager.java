@@ -7,6 +7,7 @@ import net.dvmn2.buildtransferplugin.storage.RegionScanner;
 import net.dvmn2.buildtransferplugin.util.Placeholders;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.Plugin;
@@ -74,11 +75,11 @@ public final class TransferManager implements TransferJob.Callbacks {
             return StartResult.BUSY;
         }
         TransferSettings cfg = settings.get();
-        World source = plugin.getServer().getWorld(cfg.sourceWorld());
+        World source = findWorld(cfg.sourceWorld());
         if (source == null) {
             return StartResult.SOURCE_WORLD_MISSING;
         }
-        World target = plugin.getServer().getWorld(cfg.targetWorld());
+        World target = findWorld(cfg.targetWorld());
         if (target == null) {
             return StartResult.TARGET_WORLD_MISSING;
         }
@@ -97,8 +98,10 @@ public final class TransferManager implements TransferJob.Callbacks {
         // Flush loaded chunks so that the region files on disk are complete.
         source.save();
         Path worldFolder = source.getWorldFolder().toPath();
+        NamespacedKey key = source.getKey();
+        String dimensionPath = "dimensions/" + key.getNamespace() + "/" + key.getKey();
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin,
-                () -> scanAsync(source, target, worldFolder, yFrom, yTo));
+                () -> scanAsync(source, target, worldFolder, dimensionPath, yFrom, yTo));
         return StartResult.STARTED;
     }
 
@@ -156,10 +159,11 @@ public final class TransferManager implements TransferJob.Callbacks {
     }
 
     /** Runs on an async thread: reads only file headers, never the Bukkit API. */
-    private void scanAsync(World source, World target, Path worldFolder, int yFrom, int yTo) {
+    private void scanAsync(World source, World target, Path worldFolder, String dimensionPath, int yFrom,
+            int yTo) {
         List<ChunkPos> chunks;
         try {
-            chunks = RegionScanner.scan(worldFolder, plugin.getLogger());
+            chunks = RegionScanner.scan(worldFolder, dimensionPath, plugin.getLogger());
         } catch (IOException ex) {
             if (!shuttingDown) {
                 plugin.getServer().getScheduler().runTask(plugin, () -> onScanFailed(ex));
@@ -200,6 +204,16 @@ public final class TransferManager implements TransferJob.Callbacks {
         }
         job = new TransferJob(plugin, settings, source, target, chunks, yFrom, yTo, this);
         job.start();
+    }
+
+    /** Finds a world by namespaced key (when the value contains a colon) or by name. */
+    @Nullable
+    private World findWorld(String id) {
+        if (id.indexOf(':') >= 0) {
+            NamespacedKey key = NamespacedKey.fromString(id);
+            return key == null ? null : plugin.getServer().getWorld(key);
+        }
+        return plugin.getServer().getWorld(id);
     }
 
     private void notifyInitiator(Lang.Key key, TagResolver... resolvers) {

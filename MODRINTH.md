@@ -20,7 +20,8 @@ same coordinates; every chunk is copied to the same X/Z and the same absolute Y.
 ## Installation
 
 1. Put `BuildTransferPlugin-1.0.0.jar` into `plugins/`.
-2. Start the server once, then set `source-world` and `target-world` in `plugins/BuildTransferPlugin/config.yml`.
+2. Start the server once, then set `source-world` and `target-world` in `plugins/BuildTransferPlugin/config.yml`
+   (a namespaced key such as `superflat:flat_dim` or a plain world name).
 3. Run `/buildtransfer reload`, then `/buildtransfer start`.
 
 ## Commands
@@ -39,8 +40,8 @@ The root command needs `buildtransfer.use`. `buildtransfer.admin` includes every
 | Key | Default | Description |
 |---|---|---|
 | `settings.language` | `auto` | `ru`, `en` or `auto` |
-| `settings.source-world` | `world_low` | World to copy from |
-| `settings.target-world` | `world_high` | World to copy into |
+| `settings.source-world` | `superflat:flat_dim` | World to copy from: namespaced key or world name |
+| `settings.target-world` | `temp_flat_world:flat_dim` | World to copy into: namespaced key or world name |
 | `settings.tick-budget-ms` | `20` | Main-thread time per tick, 1..45 |
 | `settings.chunks-in-flight` | `4` | Chunk pairs loaded ahead, 1..16 |
 | `settings.progress-interval-seconds` | `5` | Progress message interval, 1..60 |
@@ -57,6 +58,7 @@ None.
 
 ## Troubleshooting
 
+- **"World ... is not found or not loaded"**: the message lists the loaded worlds as `name [key]`; copy one of them into config.yml.
 - **"No saved chunks found"**: the source world has no `region` folder or no generated chunks. Check `source-world`.
 - **Lag during transfer**: lower `tick-budget-ms` or `chunks-in-flight`.
 - **Height range is limited**: the source is taller than the target in that range; only the common range is copied.

@@ -10,8 +10,8 @@ import java.util.logging.Logger;
  * Immutable snapshot of config.yml.
  *
  * @param language                language code: ru, en or auto
- * @param sourceWorld             name of the world to copy from
- * @param targetWorld             name of the world to copy into
+ * @param sourceWorld             name or namespaced key of the world to copy from
+ * @param targetWorld             name or namespaced key of the world to copy into
  * @param tickBudgetMs            main-thread time per tick spent copying, in milliseconds
  * @param chunksInFlight          chunk pairs loaded ahead of the copier
  * @param progressIntervalSeconds seconds between progress messages
@@ -31,8 +31,8 @@ public record TransferSettings(
     private static final String ROOT = "settings.";
     private static final Set<String> LANGUAGES = Set.of("ru", "en", "auto");
     private static final String DEFAULT_LANGUAGE = "auto";
-    private static final String DEFAULT_SOURCE_WORLD = "world_low";
-    private static final String DEFAULT_TARGET_WORLD = "world_high";
+    private static final String DEFAULT_SOURCE_WORLD = "superflat:flat_dim";
+    private static final String DEFAULT_TARGET_WORLD = "temp_flat_world:flat_dim";
     private static final int DEFAULT_TICK_BUDGET_MS = 20;
     private static final int MIN_TICK_BUDGET_MS = 1;
     private static final int MAX_TICK_BUDGET_MS = 45;
