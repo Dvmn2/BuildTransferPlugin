@@ -7,6 +7,7 @@ with the ground at the same coordinates; every chunk goes to the same X/Z and th
 
 - Copies block states and tile-entity data: chests, signs, banners, spawners, command blocks, heads, lecterns and more.
 - Copies biomes.
+- Copies the whole world or only a chosen area, given in chunk or block coordinates.
 - Moves armor stands, item frames, paintings, display entities and interaction entities by teleporting them,
   so their UUID, tags, team, scores and persistent data are kept.
 - Never touches players or mobs.
@@ -27,18 +28,24 @@ world are never changed.
 1. Put `BuildTransferPlugin-1.1.0.jar` into the `plugins` folder.
 2. Start the server; `plugins/BuildTransferPlugin/config.yml` is created.
 3. Set `settings.source-world` and `settings.target-world` (a namespaced key such as `superflat:flat_dim` or a plain world name).
-4. Run `/buildtransfer reload`, then `/buildtransfer start`.
+4. Run `/buildtransfer reload`, then `/buildtransfer start` (whole world) or `/buildtransfer start chunks <x1> <z1> <x2> <z2>` (one area).
 
 ## Commands
 
 | Command | Permission | Description |
 |---|---|---|
-| `/buildtransfer start` | `buildtransfer.start` | Start the transfer |
+| `/buildtransfer start` | `buildtransfer.start` | Start the transfer of every saved chunk of the source world |
+| `/buildtransfer start chunks <x1> <z1> <x2> <z2>` | `buildtransfer.start` | Transfer only the chunks in the rectangle between two corner chunks (inclusive) |
+| `/buildtransfer start blocks <x1> <z1> <x2> <z2>` | `buildtransfer.start` | Transfer every chunk touched by the rectangle between two corner blocks |
 | `/buildtransfer status` | `buildtransfer.status` | Show progress |
 | `/buildtransfer cancel` | `buildtransfer.cancel` | Stop the running transfer |
 | `/buildtransfer reload` | `buildtransfer.reload` | Reload `config.yml` |
 
 The root command `/buildtransfer` needs `buildtransfer.use`.
+
+Corners can be given in any order. Chunk X/Z is the block coordinate divided by 16, rounded down (block `-1` is in chunk `-1`).
+Block areas are widened to whole chunks, so the copied area can be slightly larger than the block rectangle.
+The area uses the same X/Z in both worlds. Players get their own position as a tab-completion suggestion.
 
 ## Permissions
 
@@ -91,6 +98,7 @@ None.
 
 - **"World ... is not found or not loaded"**: the message lists the loaded worlds as `name [key]`; copy one of them into `config.yml`.
 - **"No saved chunks found"**: the source world has no `region` folder or no generated chunks. Check `settings.source-world`.
+- **"No saved chunks of the source world in the selected area"**: nothing is saved there. Check the coordinates and their unit (`chunks` or `blocks`).
 - **Lag during transfer**: lower `settings.tick-budget-ms` or `settings.chunks-in-flight`.
 - **Height range is limited**: the source is taller than the target in that range; only the common range is copied.
 - **Biomes look unchanged**: rejoin the server; biome changes are sent to clients with the chunk.

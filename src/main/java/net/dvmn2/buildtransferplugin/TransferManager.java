@@ -1,5 +1,6 @@
 package net.dvmn2.buildtransferplugin;
 
+import net.dvmn2.buildtransferplugin.model.ChunkArea;
 import net.dvmn2.buildtransferplugin.model.ChunkPos;
 import net.dvmn2.buildtransferplugin.model.TransferOutcome;
 import net.dvmn2.buildtransferplugin.model.TransferProgress;
@@ -27,7 +28,7 @@ import java.util.logging.Level;
  */
 public final class TransferManager implements TransferJob.Callbacks {
 
-    /** Result of {@link #start(UUID)}. */
+    /** Result of {@link #start(UUID, ChunkArea)}. */
     public enum StartResult {
         STARTED,
         BUSY,
@@ -68,9 +69,10 @@ public final class TransferManager implements TransferJob.Callbacks {
      * Starts a transfer between the configured worlds.
      *
      * @param starter player who started it, or null for the console; receives progress messages
+     * @param area    chunks to copy, or null to copy every saved chunk of the source world
      * @return what happened
      */
-    public StartResult start(@Nullable UUID starter) {
+    public StartResult start(@Nullable UUID starter, @Nullable ChunkArea area) {
         if (job != null || scanning) {
             return StartResult.BUSY;
         }
@@ -103,7 +105,7 @@ public final class TransferManager implements TransferJob.Callbacks {
         NamespacedKey key = source.getKey();
         String dimensionPath = "dimensions/" + key.getNamespace() + "/" + key.getKey();
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin,
-                () -> scanAsync(source, target, worldFolder, dimensionPath, yFrom, yTo));
+                () -> scanAsync(source, target, worldFolder, dimensionPath, area, yFrom, yTo));
         return StartResult.STARTED;
     }
 
@@ -161,11 +163,11 @@ public final class TransferManager implements TransferJob.Callbacks {
     }
 
     /** Runs on an async thread: reads only file headers, never the Bukkit API. */
-    private void scanAsync(World source, World target, Path worldFolder, String dimensionPath, int yFrom,
-            int yTo) {
+    private void scanAsync(World source, World target, Path worldFolder, String dimensionPath,
+            @Nullable ChunkArea area, int yFrom, int yTo) {
         List<ChunkPos> chunks;
         try {
-            chunks = RegionScanner.scan(worldFolder, dimensionPath, plugin.getLogger());
+            chunks = RegionScanner.scan(worldFolder, dimensionPath, area, plugin.getLogger());
         } catch (IOException ex) {
             if (!shuttingDown) {
                 plugin.getServer().getScheduler().runTask(plugin, () -> onScanFailed(ex));
@@ -174,7 +176,7 @@ public final class TransferManager implements TransferJob.Callbacks {
         }
         if (!shuttingDown) {
             plugin.getServer().getScheduler().runTask(plugin,
-                    () -> onScanFinished(source, target, chunks, yFrom, yTo));
+                    () -> onScanFinished(source, target, chunks, area, yFrom, yTo));
         }
     }
 
@@ -184,14 +186,15 @@ public final class TransferManager implements TransferJob.Callbacks {
         notifyInitiator(Lang.Key.SCAN_FAILED);
     }
 
-    private void onScanFinished(World source, World target, List<ChunkPos> chunks, int yFrom, int yTo) {
+    private void onScanFinished(World source, World target, List<ChunkPos> chunks, @Nullable ChunkArea area,
+            int yFrom, int yTo) {
         scanning = false;
         if (shuttingDown || scanCancelled) {
             scanCancelled = false;
             return;
         }
         if (chunks.isEmpty()) {
-            notifyInitiator(Lang.Key.NOTHING_TO_TRANSFER);
+            notifyInitiator(area == null ? Lang.Key.NOTHING_TO_TRANSFER : Lang.Key.NOTHING_IN_AREA);
             return;
         }
         notifyInitiator(Lang.Key.SCAN_FINISHED, Placeholder.unparsed("count", String.valueOf(chunks.size())));

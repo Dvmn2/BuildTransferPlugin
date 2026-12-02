@@ -16,6 +16,7 @@ public final class Lang {
     public enum Key {
         RELOADED,
         TRANSFER_STARTED,
+        AREA_SELECTED,
         ENTITIES_WILL_MOVE,
         TRANSFER_Y_CUT,
         BUSY,
@@ -25,6 +26,7 @@ public final class Lang {
         NO_Y_OVERLAP,
         SCAN_FAILED,
         NOTHING_TO_TRANSFER,
+        NOTHING_IN_AREA,
         SCAN_FINISHED,
         STATUS_SCANNING,
         PROGRESS,
@@ -47,6 +49,11 @@ public final class Lang {
         put(Key.TRANSFER_STARTED,
                 "<green>Перенос начат: <gold><source></gold> → <gold><target></gold>. Сканирую файлы региона…",
                 "<green>Transfer started: <gold><source></gold> → <gold><target></gold>. Scanning region files…");
+        put(Key.AREA_SELECTED,
+                "<gray>Область: чанки <white><from_chunk></white> .. <white><to_chunk></white> "
+                        + "(блоки <white><from_block></white> .. <white><to_block></white>).",
+                "<gray>Area: chunks <white><from_chunk></white> .. <white><to_chunk></white> "
+                        + "(blocks <white><from_block></white> .. <white><to_block></white>).");
         put(Key.ENTITIES_WILL_MOVE,
                 "<yellow>Сущности (рамки, картины, стойки для брони, дисплеи) будут перемещены в целевой мир "
                         + "и исчезнут из исходного.",
@@ -82,6 +89,9 @@ public final class Lang {
         put(Key.NOTHING_TO_TRANSFER,
                 "<yellow>В исходном мире не найдено сохранённых чанков.",
                 "<yellow>No saved chunks found in the source world.");
+        put(Key.NOTHING_IN_AREA,
+                "<yellow>В выбранной области нет сохранённых чанков исходного мира.",
+                "<yellow>No saved chunks of the source world in the selected area.");
         put(Key.SCAN_FINISHED,
                 "<gray>Найдено чанков для переноса: <white><count></white>.",
                 "<gray>Chunks to transfer: <white><count></white>.");

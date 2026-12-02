@@ -27,15 +27,16 @@ net.dvmn2.buildtransferplugin
 ├── TransferSettings      immutable config snapshot
 ├── Lang, Permissions
 ├── command/              BuildTransferCommand (Brigadier)
-├── model/                ChunkPos, ChunkCopyResult, TransferProgress, TransferOutcome
-├── storage/              RegionScanner (reads region file headers only)
+├── model/                ChunkArea, ChunkPos, ChunkCopyResult, TransferProgress, TransferOutcome
+├── storage/              RegionScanner (reads region file headers only, filtered by ChunkArea)
 ├── transfer/             ChunkCopier (blocks, biomes, entities of one chunk)
 └── util/                 Placeholders
 ```
 
 | Step | What happens |
 |---|---|
-| Start | `World#save()` flushes the source world, then `RegionScanner` lists the chunks present in its region files |
+| Start | `World#save()` flushes the source world, then `RegionScanner` lists the chunks present in its region files; with an area selected, region files outside it are not opened and only chunks inside it are listed |
+| Area | `/buildtransfer start chunks <x1> <z1> <x2> <z2>` or `start blocks ...` builds a `ChunkArea`; block coordinates are converted to chunks and rounded outward, because chunks are copied whole |
 | Per chunk | the pair (source, target) is loaded with plugin chunk tickets; `ChunkCopier` copies blocks, then biomes, then moves entities |
 | Blocks | 1:1 to the same X/Z and absolute Y over the Y range both worlds share; a block equal to the target block is skipped; tile-entity blocks are always rewritten with `BlockState#copy` |
 | Entities | armor stands, item frames, glow item frames, paintings, display and interaction entities are moved with `Entity#teleport(Location, TeleportCause.PLUGIN)` |
@@ -77,6 +78,9 @@ of the source world's region files (`RegionScanner`). Region files are looked up
   from a mob that stays in the source world, or fail because of its passengers. An entity is also counted as
   failed when `teleport` returns false (for example another plugin cancelled `EntityTeleportEvent`); it then
   stays in the source world.
+- An area is a rectangle of chunks, inclusive on both ends, with corners in any order. It applies to the
+  source and the target world alike (same X/Z). It is not stored in `config.yml` and is not limited in size:
+  only chunks saved on disk are copied. Entities are moved together with the chunk they are in.
 - Players, mobs, dropped items, projectiles, boats, minecarts and leash knots are never moved.
 - Tile-entity blocks are rewritten on every run (their data is not compared).
 - Only chunks saved on disk are copied. `World#save()` runs on the main thread because it is Bukkit API;

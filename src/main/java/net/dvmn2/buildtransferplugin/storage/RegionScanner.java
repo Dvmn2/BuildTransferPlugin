@@ -1,6 +1,8 @@
 package net.dvmn2.buildtransferplugin.storage;
 
+import net.dvmn2.buildtransferplugin.model.ChunkArea;
 import net.dvmn2.buildtransferplugin.model.ChunkPos;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -41,11 +43,14 @@ public final class RegionScanner {
      * @param worldFolder   folder of the world on disk
      * @param dimensionPath data-pack dimension folder relative to the world folder, such as
      *                      {@code dimensions/superflat/flat_dim}; tried before the plain layouts
+     * @param area          only chunks inside this area are listed, and region files outside it are not
+     *                      opened; null lists every chunk
      * @param log           logger for skipped or unreadable files
      * @return existing chunks sorted by X, then Z; empty if the world has no region directory
      * @throws IOException if the region directory cannot be listed
      */
-    public static List<ChunkPos> scan(Path worldFolder, String dimensionPath, Logger log) throws IOException {
+    public static List<ChunkPos> scan(Path worldFolder, String dimensionPath, @Nullable ChunkArea area,
+            Logger log) throws IOException {
         Path regionDirectory = locateRegionDirectory(worldFolder, dimensionPath);
         if (regionDirectory == null) {
             log.warning("No region directory found in " + worldFolder + ".");
@@ -54,7 +59,7 @@ public final class RegionScanner {
         List<ChunkPos> chunks = new ArrayList<>();
         try (DirectoryStream<Path> files = Files.newDirectoryStream(regionDirectory, REGION_GLOB)) {
             for (Path file : files) {
-                readRegion(file, chunks, log);
+                readRegion(file, area, chunks, log);
             }
         }
         chunks.sort(Comparator.comparingInt(ChunkPos::x).thenComparingInt(ChunkPos::z));
@@ -75,7 +80,7 @@ public final class RegionScanner {
         return null;
     }
 
-    private static void readRegion(Path file, List<ChunkPos> out, Logger log) {
+    private static void readRegion(Path file, @Nullable ChunkArea area, List<ChunkPos> out, Logger log) {
         String name = file.getFileName().toString();
         String[] parts = name.split("\\.");
         if (parts.length != NAME_PARTS) {
@@ -93,6 +98,9 @@ public final class RegionScanner {
         }
         if (Math.abs(regionX) > MAX_REGION_COORDINATE || Math.abs(regionZ) > MAX_REGION_COORDINATE) {
             log.warning("Skipped region file with out-of-range coordinates: " + name + ".");
+            return;
+        }
+        if (area != null && !area.intersectsRegion(regionX, regionZ)) {
             return;
         }
 
@@ -114,9 +122,13 @@ public final class RegionScanner {
         for (int index = 0; index < CHUNKS_PER_REGION; index++) {
             int entry = header.getInt();
             boolean exists = (entry >>> OFFSET_SHIFT) >= MIN_SECTOR_OFFSET && (entry & SECTOR_COUNT_MASK) > 0;
-            if (exists) {
-                out.add(new ChunkPos(regionX * REGION_SIZE + index % REGION_SIZE,
-                        regionZ * REGION_SIZE + index / REGION_SIZE));
+            if (!exists) {
+                continue;
+            }
+            int chunkX = regionX * REGION_SIZE + index % REGION_SIZE;
+            int chunkZ = regionZ * REGION_SIZE + index / REGION_SIZE;
+            if (area == null || area.contains(chunkX, chunkZ)) {
+                out.add(new ChunkPos(chunkX, chunkZ));
             }
         }
     }
